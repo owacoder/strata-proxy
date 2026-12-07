@@ -1,28 +1,28 @@
-# B580-proxy
+# Intel proxy
 
-An nginx reverse proxy for the two [B580-ai](../B580-ai) Strata servers, with
+An nginx reverse proxy for the two [Intel AI](../B580-ai) Strata servers, with
 automatic Let's Encrypt certificates and API-key authentication.
 
 ```
 Internet
   │
-  ├─ https://b580.example.com:443   ──► 127.0.0.1:8080   (GPU 1)
-  └─ https://b580.example.com:8443  ──► 127.0.0.1:8081   (GPU 2)
+  ├─ https://intel.example.com:443   ──► 127.0.0.1:8080   (GPU 1)
+  └─ https://intel.example.com:8443  ──► 127.0.0.1:8081   (GPU 2)
 ```
 
 One domain can serve both ports, or a second domain can be used for the second
 port.  **One API key works on both ports**, whichever model is running:
 
 ```sh
-curl -H 'X-API-Key: <api-key>' https://b580.example.com:443/v1/models
+curl -H 'X-API-Key: <api-key>' https://intel.example.com:443/v1/models
 # ...or:
-curl -H 'Authorization: Bearer <api-key>' https://b580.example.com:8443/v1/models
+curl -H 'Authorization: Bearer <api-key>' https://intel.example.com:8443/v1/models
 ```
 
 Missing or wrong keys get `401` with `WWW-Authenticate: Bearer`.  The key is
 never forwarded to Strata, and the proxy logs do not contain headers.
 
-When only one server is running — single-GPU or layer-split mode — the B580-ai
+When only one server is running — single-GPU or layer-split mode — the Intel AI
 panel relays internal `127.0.0.1:8081` to `127.0.0.1:8080`.  nginx itself uses
 fixed backends, so port 8443 still reaches the one running model with the same
 key.  Starting GPU 2 frees 8081 for its real Strata server and the relay steps
@@ -72,11 +72,11 @@ The installer:
   install with `sudo ./install.sh --ports "80 443 9443"` (or open them yourself).
 
 It does **not** enable the proxy or request a certificate.  That happens when
-you save the settings in B580-ai, or with `b580-proxy apply`.
+you save the settings in the panel, or with `b580-proxy apply`.
 
 ---
 
-## Configure from the B580-ai panel
+## Configure from the Intel AI panel
 
 Open <http://localhost:9090> and use the **Public access** section:
 
@@ -97,7 +97,7 @@ The first enable call runs certbot and can take up to a minute while Let's
 Encrypt validates the domain.  Errors (DNS, port 80, rate limits) are shown in
 the panel and in `/etc/b580-proxy/last-error`.
 
-Settings are stored in B580-ai's `config.json` under `"proxy"`:
+Settings are stored in the panel's `config.json` under `"proxy"`:
 
 ```json
 "proxy": {
@@ -123,8 +123,8 @@ The same operations are available from a shell:
 
 ```sh
 b580-proxy status
-b580-proxy apply --domain b580.example.com --email you@example.com
-b580-proxy apply --domain b580.example.com --domain2 gpu2.example.com \
+b580-proxy apply --domain intel.example.com --email you@example.com
+b580-proxy apply --domain intel.example.com --domain2 gpu2.example.com \
                  --port 443 --port2 8443 --email you@example.com
 b580-proxy disable
 b580-proxy rotate-key              # new key for both ports
@@ -143,7 +143,7 @@ cd /home/oliver/B580-ai
 ./proxy status
 ```
 
-`B580-ai/proxy` is only a convenience wrapper around `b580-proxy`.
+The panel's `proxy` is only a convenience wrapper around `b580-proxy`.
 
 ### OpenCode client
 
@@ -153,11 +153,11 @@ called `apiKey` (camel case), and in V2 it belongs under `settings`:
 ```jsonc title="opencode.jsonc"
 {
   "$schema": "https://opencode.ai/config.json",
-  "model": "b580/qwen3.8-flash-next-iq3_s",
+  "model": "intel/qwen3.8-flash-next-iq3_s",
   "providers": {
-    "b580": {
-      "name": "B580 GPU 1",
-      "env": ["B580_API_KEY"],
+    "intel": {
+      "name": "Intel GPU 1",
+      "env": ["INTEL_API_KEY"],
       "package": "@opencode/ai/providers/openai-compatible",
       "settings": {
         "baseURL": "https://owacoder.com:443/v1"
@@ -172,7 +172,7 @@ called `apiKey` (camel case), and in V2 it belongs under `settings`:
 }
 ```
 
-Set `B580_API_KEY` to the proxy API key.  The same key works on
+Set `INTEL_API_KEY` to the proxy API key.  The same key works on
 `https://owacoder.com:443/v1` and `https://owacoder.com:8443/v1`; point
 `baseURL` at whichever port you want to use.  `api_key` is not a valid option
 name; using it makes OpenCode send no credential and the proxy returns
@@ -183,12 +183,12 @@ name; using it makes OpenCode send no credential and the proxy returns
 ## Certificates and renewal
 
 - Initial issuance: `certbot certonly --webroot` against
-  `/var/www/b580-proxy`, cert-name `b580-proxy`.
+  `/var/www/b580-proxy`, cert-name `intel-proxy`.
 - Renewal: the distro's `certbot.timer` runs twice a day; certbot renews when
   fewer than 30 days remain.
 - Reload: `/etc/letsencrypt/renewal-hooks/deploy/b580-proxy-reload` tests and
   reloads nginx after a successful renewal.
-- A staging certificate uses the separate cert-name `b580-proxy-staging`, so
+- A staging certificate uses the separate cert-name `intel-proxy-staging`, so
   it cannot overwrite the production certificate.  Turn staging off and press
   Save & enable to switch to a trusted certificate.
 - Apply also triggers renewal when the certificate has fewer than 30 days
@@ -244,7 +244,7 @@ sudo apt remove nginx certbot        # optional
 | `/etc/nginx/sites-available/b580-proxy.conf` | Generated site config |
 | `/etc/nginx/sites-enabled/b580-proxy.conf` | Symlink, removed by `disable` |
 | `/var/www/b580-proxy` | ACME HTTP-01 webroot |
-| `/etc/letsencrypt/live/b580-proxy*` | Issued certificates |
+| `/etc/letsencrypt/live/intel-proxy*` | Issued certificates |
 | `/usr/local/libexec/b580-proxy` | Privileged helper |
 | `/usr/local/bin/b580-proxy` | User wrapper (`sudo -n` to the helper) |
 
@@ -257,7 +257,7 @@ Nginx configs are generated; edit the panel or use `apply`, not the config file.
 | Symptom | Check |
 | --- | --- |
 | `Save & enable` says certbot failed | DNS A/AAAA points here, router forwards TCP 80, `curl http://<domain>/.well-known/acme-challenge/test` reaches nginx. See `/etc/b580-proxy/last-error`. |
-| `502 Bad Gateway` with a valid key | For port 443, no Strata service is listening on 8080. For port 8443, 8081 is not listening — start GPU 2, or start the single/split model with the B580-ai panel (its internal relay covers 8081). |
+| `502 Bad Gateway` with a valid key | For port 443, no Strata service is listening on 8080. For port 8443, 8081 is not listening — start GPU 2, or start the single/split model with the Intel AI panel (its internal relay covers 8081). |
 | `403 Forbidden` from Strata with `Host '…' is not allowed` | The dashboard domain is missing from the model's `allowed_hosts`. Press **Save & enable** again, then restart the Strata services so the regenerated config is loaded. |
 | `401` for a request that has a key | Use the proxy key. Header must be `X-API-Key: <key>` or `Authorization: Bearer <key>`. Rotate it in the panel if it was lost; the new key works on both ports. |
 | Browser dashboard fails through the proxy | Expected: public access requires a header. Use `http://localhost:8080/` or `:8081/` locally. |

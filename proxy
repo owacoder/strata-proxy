@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# User-facing wrapper for the privileged b580-proxy helper.
+# User-facing wrapper for the privileged proxy helper.
 #
 #   b580-proxy status
-#   b580-proxy apply --domain b580.example.com --email you@example.com
+#   b580-proxy apply --domain intel.example.com --email you@example.com
 #   b580-proxy disable
 #   b580-proxy rotate-key
 #

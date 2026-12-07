@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Install nginx + certbot and the privileged b580-proxy helper.
+# Install nginx + certbot and the privileged proxy helper.
 #
 #   sudo ./install.sh
 #
 # Safe to run again.  It does not enable the proxy or obtain a certificate;
-# the B580-ai panel (or `b580-proxy apply`) does that once a DNS name points
+# the Intel AI panel (or `b580-proxy apply`) does that once a DNS name points
 # at this machine and port 80 is forwarded.
 set -euo pipefail
 
@@ -53,7 +53,7 @@ export DEBIAN_FRONTEND=noninteractive
 apt-get update
 apt-get install -y --no-install-recommends nginx certbot openssl
 
-echo "==> Installing b580-proxy helper"
+echo "==> Installing the proxy helper"
 install -d -m 0755 /usr/local/libexec
 install -m 0755 "$ROOT/bin/b580-proxy" /usr/local/libexec/b580-proxy
 install -m 0755 "$ROOT/proxy" /usr/local/bin/b580-proxy
@@ -64,7 +64,7 @@ install -d -m 0755 /var/www/b580-proxy
 install -d -m 0755 /etc/letsencrypt/renewal-hooks/deploy
 
 cat > /etc/sudoers.d/b580-proxy <<EOF
-# Let the B580-ai panel control nginx/certbot through this one fixed helper.
+# Let the Intel AI panel control nginx/certbot through this one fixed helper.
 $REAL_USER ALL=(root) NOPASSWD: /usr/local/libexec/b580-proxy
 EOF
 chmod 0440 /etc/sudoers.d/b580-proxy
@@ -89,7 +89,7 @@ else
 fi
 
 echo "==> Configuring nginx"
-# The B580 proxy owns nginx on this machine.  Keep Ubuntu's default site
+# The Intel proxy owns nginx on this machine.  Keep Ubuntu's default site
 # available in sites-available so it can be restored by hand, but stop it
 # from answering on port 80.
 rm -f /etc/nginx/sites-enabled/default
@@ -117,12 +117,12 @@ fi
 
 cat <<EOF
 
-b580-proxy is installed.
+The proxy helper is installed.
 
-The proxy is not enabled yet.  Open the B580-ai panel (http://localhost:9090),
+The proxy is not enabled yet.  Open the Intel AI panel (http://localhost:9090),
 fill in Public access, and press "Save & enable".  Or from a shell:
 
-  b580-proxy apply --domain b580.example.com --email you@example.com
+  b580-proxy apply --domain intel.example.com --email you@example.com
   b580-proxy status
 
 Before Let's Encrypt can issue a certificate:
@@ -132,5 +132,5 @@ Before Let's Encrypt can issue a certificate:
 
 Disable it at any time with:
 
-  b580-proxy disable          # or ./proxy down from B580-ai
+  b580-proxy disable          # or ./proxy down from the Intel AI project
 EOF
